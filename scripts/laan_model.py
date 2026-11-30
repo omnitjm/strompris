@@ -328,13 +328,29 @@ def model_5(k, hist, cal):
             "eta_scale_raw": raw_scale, "r_tk": r_tk, "r_analog": an_r, "eta": eta, "n_tk": len(xs)}
 
 
+def frosne_dage(hist, kk, n_min=3):
+    """Dage hvor Totalkredits tilbudskurs har stået på samme tal i mindst n_min børsdage (alle undtagen den første).
+    Samme regel som i appen; fx 4 % på 95,12 fra 18.11.2026, mens Nasdaq flyttede sig."""
+    rk = [(r["date"], r[kk + "_tilbud"]) for r in sorted(hist, key=lambda r: r["date"]) if r.get(kk + "_tilbud")]
+    ud, i = set(), 0
+    while i < len(rk):
+        j = i
+        while j + 1 < len(rk) and abs(rk[j + 1][1] - rk[i][1]) < 0.005:
+            j += 1
+        if j - i + 1 >= n_min:
+            ud.update(d for d, _ in rk[i + 1:j + 1])
+        i = j + 1
+    return ud
+
+
 def spaend(hist, cal, kk, cap=None):
     """Tilbudskurs(t) - aktuel kurs(forrige børsdag), matchet på børskalenderen."""
     by = {r["date"]: r for r in hist}
     calset = {d: i for i, d in enumerate(cal)}
+    frosne = frosne_dage(hist, kk)
     v = []
     for d, r in sorted(by.items()):
-        if not r.get(kk + "_tilbud") or (cap and r[kk + "_tilbud"] >= cap) or d not in calset or calset[d] == 0:
+        if not r.get(kk + "_tilbud") or (cap and r[kk + "_tilbud"] >= cap) or d not in calset or calset[d] == 0 or d in frosne:
             continue
         p = by.get(cal[calset[d] - 1])
         if p and p.get(kk + "_aktuel"):

@@ -53,6 +53,7 @@ h1 { margin: 0; font: 800 34px/1 var(--display); letter-spacing: -.01em; }
 .gauge .now { position: absolute; top: -4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--panel); }
 .gl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .note { font-size: 12.5px; color: var(--muted); margin: 8px 2px 0; }
+.note.warn { color: var(--orange); }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .row:first-of-type { border-top: 0; }
 .row .l { color: var(--muted); font-size: 14px; }
@@ -115,7 +116,7 @@ footer a { color: inherit; }
   <section>
     <div class="ctitle" style="padding:0 4px"><h2>Udvikling dag for dag</h2></div>
     <div class="days" id="days"></div>
-    <p class="note">Grøn = godt for os (5 % nærmer sig åbning, 4 % bliver billigere). Rød = skidt. Tilbudskurs fra Totalkredit, gemt hver dag ca. kl. 17.50. Før 14.10 vises Nasdaq-lukkekurs minus 0,20 som skøn (markeret ~).</p>
+    <p class="note">Grøn = godt for os (5 % nærmer sig åbning, 4 % bliver billigere). Rød = skidt. Tilbudskurs fra Totalkredit, gemt hver dag ca. kl. 17.50. Før 14.10, og på dage hvor Totalkredits tilbudskurs har stået stille i mindst 3 børsdage, vises forrige børsdags Nasdaq-lukkekurs minus 0,20 som skøn (markeret ~).</p>
   </section>
 
   <section class="card">
@@ -162,6 +163,36 @@ const hovedstol = (k, b = belob()) => b / ((k - 0.09) / 100);
 
 let live = null, hist = [], MODEL = null;
 
+// Totalkredits tilbudskurs har periodevis stået stille (fx 95,12 fra 18.11.2026), selv om børsen flyttede sig.
+// Står den på samme tal 3 børsdage i træk, bruges forrige børsdags lukkekurs på Nasdaq minus 0,20 i stedet.
+const FRYS = 3, NASDAQ_TILBAGE = { k4: 1, k5: 5 };
+function nasdaqTilbud(rows, i, k) {
+  for (let j = i - 1; j >= Math.max(0, i - NASDAQ_TILBAGE[k]); j--) if (rows[j][k + '_nasdaq'] != null) return Math.round((rows[j][k + '_nasdaq'] - 0.20) * 100) / 100;
+  return null;
+}
+function rettFrosne(rows, liveNu) {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+  const r = rows.filter(x => x.date < today).map(x => ({ ...x }));
+  for (const k of ['k4', 'k5']) {
+    const tk = r.map(x => x[k + '_tilbud'] ?? null);
+    if (liveNu && liveNu[k]) tk.push(liveNu[k].tilbud);
+    const alle = r.concat(liveNu && liveNu[k] ? [{ date: today }] : []);
+    for (let i = 0; i < tk.length; i++) {
+      if (tk[i] == null) continue;
+      // Dage uden Totalkredit-kurs (kun Nasdaq) springes over, så de ikke bryder perioden
+      let n = 1, f = i; for (let j = i - 1; j >= 0; j--) { if (tk[j] == null) continue; if (Math.abs(tk[j] - tk[i]) >= 0.005) break; n++; f = j; }
+      let m = n; for (let j = i + 1; j < tk.length; j++) { if (tk[j] == null) continue; if (Math.abs(tk[j] - tk[i]) >= 0.005) break; m++; }
+      if (n < 2 || m < FRYS) continue;
+      const fra = alle[f].date;
+      const v = nasdaqTilbud(alle, i, k);
+      if (v == null) continue;
+      if (i < r.length) { r[i][k + '_tk'] = tk[i]; r[i][k + '_tilbud'] = v; r[i][k + '_est'] = true; }
+      else { liveNu[k].tk = tk[i]; liveNu[k].tilbud = v; liveNu[k].est = true; liveNu[k].frossenFra = fra; }
+    }
+  }
+  return r;
+}
+
 async function load() {
   $('err').innerHTML = '';
   $('upd').textContent = 'Henter …';
@@ -175,7 +206,7 @@ async function load() {
     const e = {}; t.groups.forEach(g => g.entries.forEach(x => e[x.fondCode] = x));
     const pick = f => e[f] ? { tilbud: num(e[f].priceRate), aktuel: num(e[f].spotPriceRatePayment), aaben: !!e[f].isOpenForOffer, eff: e[f].effectiveRate } : null;
     live = { k5: pick('955620'), k4: pick('955299'), t: new Date() };
-    hist = h;
+    hist = rettFrosne(h, live);
     $('upd').textContent = 'Opdateret ' + live.t.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
     render();
   } catch (ex) {
@@ -190,9 +221,10 @@ function yesterday() {
   const prev = hist.filter(r => r.date < today && (r.k5_tilbud != null || r.k5_nasdaq != null));
   return prev[prev.length - 1] || null;
 }
+const estFor = (r, k) => !!r[k + '_est'] || r[k + '_tilbud'] == null;
 const tilbudFor = (r, k) => r[k + '_tilbud'] ?? (r[k + '_nasdaq'] != null ? r[k + '_nasdaq'] - 0.20 : null);
 const aktuelFor = (r, k) => r[k + '_aktuel'] ?? r[k + '_nasdaq'] ?? null;
-const chg = (a, b, d = 2, goodUp = true) => { if (a == null || b == null) return '<span class="chg flat">–</span>'; const x = a - b; const c = Math.abs(x) < 0.005 ? 'flat' : (x > 0) === goodUp ? 'up' : 'down'; return `<span class="chg ${c}">${x > 0 ? '▲' : x < 0 ? '▼' : '•'} ${fmt(Math.abs(x), d)}</span>`; };
+const chg = (a, b, d = 2, goodUp = true) => { if (a == null || b == null) return '<span class="chg flat">–</span>'; const x = a - b; const c = Math.abs(x) < 0.005 ? 'flat' : (x > 0) === goodUp ? 'up' : 'down'; return `<span class="chg ${c}">${c === 'flat' ? '•' : x > 0 ? '▲' : '▼'} ${fmt(Math.abs(x), d)}</span>`; };
 
 function bondCard(id, title, d, y, k) {
   const is5 = k === 'k5';
@@ -209,12 +241,13 @@ function bondCard(id, title, d, y, k) {
   $(id).innerHTML = `
     <div class="ctitle"><h2>${title}</h2><span class="pill ${d.aaben ? 'p-open' : 'p-closed'}">${d.aaben ? 'Åben' : 'Lukket'}</span></div>
     <div class="stats">
-      <div class="stat"><b style="color:${col}">${fmt(d.tilbud)}</b><span>Tilbudskurs</span><div>${chg(d.tilbud, y ? tilbudFor(y, k) : null, 2, !is5)}</div></div>
+      <div class="stat"><b style="color:${col}">${d.est ? '~' : ''}${fmt(d.tilbud)}</b><span>Tilbudskurs${d.est ? ' (Nasdaq)' : ''}</span><div>${chg(d.tilbud, y ? tilbudFor(y, k) : null, 2, !is5)}</div></div>
       <div class="stat"><b>${fmt(d.aktuel)}</b><span>Aktuel kurs</span><div>${chg(d.aktuel, y ? aktuelFor(y, k) : null, 2, !is5)}</div></div>
       <div class="stat"><b>${d.eff || '–'}</b><span>Effektiv rente</span></div>
     </div>
     <div class="gauge"><div class="mark" style="left:${pos(thr)}%"></div><div class="now" style="left:${pos(cur)}%;background:${col}"></div></div>
     <div class="gl"><span>${fmt(lo, 1)}</span><span>${is5 ? 'Åbner ved 99,80 (tilbudskurs)' : 'Tag 4 % ved 96,0 (aktuel kurs)'}</span><span>${fmt(hi, 1)}</span></div>
+    ${d.est ? `<p class="note warn">Totalkredits tilbudskurs har stået på ${fmt(d.tk)}${d.frossenFra ? ' siden ' + dk(d.frossenFra) : ''}, selv om børsen har flyttet sig. Appen bruger derfor forrige børsdags lukkekurs på Nasdaq minus 0,20. Totalkredit bruger gennemsnitskursen, så tallet kan afvige 0,1-0,3. Spørg Jacob om den kurs, banken bruger.</p>` : ''}
     <p class="note">${distTxt}. Ændring siden ${y ? wd(y.date) + ' ' + dk(y.date) : 'i går'}.${is5 ? ' Tilbudskursen bygger på gårsdagens gennemsnit, så aktuel kurs viser retningen for i morgen.' : ''}</p>`;
 }
 
@@ -242,7 +275,7 @@ function render() {
   const kt5 = kt(OPEN5);
   const dk_ = ktY == null ? '' : `<span class="chg ${ktNu < ktY ? 'up' : ktNu > ktY ? 'down' : 'flat'}">${ktNu < ktY ? '▼' : '▲'} ${kr(Math.abs(ktNu - ktY))} siden ${wd(y.date)}</span>`;
   $('kurstab').innerHTML = `
-    <div class="row"><span class="l">Kurstab i dag (tilbudskurs ${fmt(k4.tilbud)})</span><span class="v">${kr(ktNu)}</span></div>
+    <div class="row"><span class="l">Kurstab i dag (tilbudskurs ${k4.est ? '~' : ''}${fmt(k4.tilbud)}${k4.est ? ', Nasdaq' : ''})</span><span class="v">${kr(ktNu)}</span></div>
     <div class="row"><span class="l"></span><span>${dk_}</span></div>
     <div class="row"><span class="l">Hvis vi kurssikrede nu (aktuel ${fmt(k4.aktuel)})</span><span class="v">${kr(ktAkt)}</span></div>
     <div class="row"><span class="l">Hovedstol på 4 % i dag</span><span class="v">${kr(hovedstol(k4.tilbud, B))}</span></div>
@@ -250,8 +283,8 @@ function render() {
 
   // Kurstab-graf over dagene
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
-  const pts = hist.filter(r => r.date < today).map(r => ({ d: r.date, k: tilbudFor(r, 'k4'), est: r.k4_tilbud == null })).filter(p => p.k != null);
-  pts.push({ d: today, k: k4.tilbud, est: false });
+  const pts = hist.filter(r => r.date < today).map(r => ({ d: r.date, k: tilbudFor(r, 'k4'), est: estFor(r, 'k4') })).filter(p => p.k != null);
+  pts.push({ d: today, k: k4.tilbud, est: !!k4.est });
   const sl = pts.slice(-15).map(p => ({ ...p, v: kt(p.k) }));
   const c = $('kchart'); c.innerHTML = '';
   if (sl.length > 1) {
@@ -271,11 +304,11 @@ function render() {
   // Dag for dag
   const rows = hist.filter(r => r.date < today).slice(-10).reverse();
   let h = '<div class="drow h"><span>Dag</span><span>5 % tilbud</span><span>4 % tilbud</span></div>';
-  h += `<div class="drow"><span class="d">I dag</span><span class="c">${fmt(k5.tilbud)} ${chg(k5.tilbud, y ? tilbudFor(y, 'k5') : null, 2, false)}</span><span class="c">${fmt(k4.tilbud)} ${chg(k4.tilbud, y ? tilbudFor(y, 'k4') : null)}</span></div>`;
+  h += `<div class="drow"><span class="d">I dag</span><span class="c">${k5.est ? '~' : ''}${fmt(k5.tilbud)} ${chg(k5.tilbud, y ? tilbudFor(y, 'k5') : null, 2, false)}</span><span class="c">${k4.est ? '~' : ''}${fmt(k4.tilbud)} ${chg(k4.tilbud, y ? tilbudFor(y, 'k4') : null)}</span></div>`;
   rows.forEach((r, i) => {
     const p = rows[i + 1];
     const c5 = tilbudFor(r, 'k5'), c4 = tilbudFor(r, 'k4');
-    const e5 = r.k5_tilbud == null ? '~' : '', e4 = r.k4_tilbud == null ? '~' : '';
+    const e5 = estFor(r, 'k5') ? '~' : '', e4 = estFor(r, 'k4') ? '~' : '';
     h += `<div class="drow"><span class="d">${wd(r.date)} ${dk(r.date)}</span><span class="c">${e5}${fmt(c5)} ${p ? chg(c5, tilbudFor(p, 'k5'), 2, false) : ''}</span><span class="c">${e4}${fmt(c4)} ${p ? chg(c4, tilbudFor(p, 'k4')) : ''}</span></div>`;
   });
   $('days').innerHTML = h;
