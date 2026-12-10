@@ -1052,10 +1052,11 @@
  {
   "date": "2026-12-10",
   "k5_tilbud": 101.15,
-  "k5_aktuel": 101.3,
+  "k5_aktuel": 101.35,
   "k5_aaben": false,
   "k4_tilbud": 95.12,
-  "k4_aktuel": 95.75,
-  "k4_aaben": true
+  "k4_aktuel": 96.02,
+  "k4_aaben": true,
+  "k4_nasdaq": 96.2
  }
 ]
