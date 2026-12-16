@@ -1089,5 +1089,14 @@
   "k4_aktuel": 96.33,
   "k4_aaben": true,
   "k4_nasdaq": 96.63
+ },
+ {
+  "date": "2026-12-16",
+  "k5_tilbud": 101.15,
+  "k5_aktuel": 101.46,
+  "k5_aaben": false,
+  "k4_tilbud": 95.12,
+  "k4_aktuel": 96.33,
+  "k4_aaben": true
  }
 ]
