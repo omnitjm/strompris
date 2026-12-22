@@ -55,7 +55,7 @@ h1 { margin: 0; font: 800 34px/1 var(--display); letter-spacing: -.01em; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* Segmented tabs */
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px; }
+.tabs { display: grid; grid-template-columns: repeat(5, auto); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px; }
 .tabs button {
   font: 600 14px/1 var(--display); color: var(--muted); background: none; border: 0; border-radius: 10px;
   padding: 9px 6px; cursor: pointer; position: relative;
@@ -159,6 +159,41 @@ footer a { color: inherit; }
 .setup textarea { height: 76px; resize: vertical; }
 .setup select { font-family: var(--body); }
 .linkbtn { background: none; border: 0; color: var(--blue); font: inherit; padding: 0; cursor: pointer; }
+/* Live-fanen (Shelly) */
+.big { text-align: center; padding: 6px 0 12px; }
+.big b { display: block; font: 800 44px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.big span { display: block; margin-top: 6px; font: 600 14px/1.3 var(--display); color: var(--muted); }
+.big span em { font-style: normal; color: var(--accent); }
+.ph { display: grid; grid-template-columns: 74px 1fr 62px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.ph .n { font: 700 14px/1.2 var(--display); display: flex; align-items: center; gap: 7px; }
+.ph .n i, .key i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.ph .w { text-align: right; font: 700 14px/1 var(--display); }
+.ph .bar { height: 6px; border-radius: 4px; background: var(--track); }
+.ph .bar div { height: 100%; border-radius: 4px; min-width: 3px; }
+.ph small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.p1 { background: #3987e5; } .p2 { background: #d95926; } .p3 { background: #199e70; } .px { background: var(--muted); }
+.f { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: inherit; font: inherit; padding: 11px 14px; cursor: pointer; }
+.f:first-child { border-top: 0; }
+.f .h { display: grid; grid-template-columns: 22px 1fr 12px; gap: 9px; align-items: center; font: 700 14px/1.3 var(--display); }
+.f .h > i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 var(--display); color: #000; }
+.f[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.f .chev { margin: 0; }
+.f .p { display: block; margin: 6px 0 0 31px; font-size: 13px; color: #c7c7cc; }
+.s-roed { background: #ff6961; } .s-gul { background: var(--accent); } .s-info { background: #8e8e93; } .s-groen { background: #4cd964; }
+.key { display: flex; gap: 14px; font-size: 12px; color: var(--muted); padding-bottom: 8px; }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.curve { position: relative; touch-action: pan-y; }
+.curve svg { display: block; width: 100%; height: 150px; overflow: visible; }
+.curve .x { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.curve .cross { position: absolute; top: 0; height: 150px; width: 1px; background: var(--fg); pointer-events: none; }
+.read { min-height: 18px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.read b { color: var(--fg); }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tbl th { font-weight: 500; color: var(--muted); font-size: 12px; text-align: right; padding: 4px 0; }
+.tbl td { text-align: right; padding: 7px 0 7px 8px; border-top: 1px solid var(--line); }
+.tbl th:first-child, .tbl td:first-child { text-align: left; padding-left: 0; font-weight: 600; }
+.tbl small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.setup input { width: 100%; font: 16px/1.3 ui-monospace, monospace; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: #34c759; flex: none; }
 .check small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 3px; }
 </style>
@@ -179,12 +214,13 @@ footer a { color: inherit; }
     <button type="button" role="tab" data-tab="tomorrow" aria-selected="false">I morgen</button>
     <button type="button" role="tab" data-tab="week" aria-selected="false">7 dage</button>
     <button type="button" role="tab" data-tab="usage" aria-selected="false">Forbrug</button>
+    <button type="button" role="tab" data-tab="live" aria-selected="false">Live</button>
   </div>
 
   <div id="errBox" hidden></div>
   <main id="panel" style="display:flex;flex-direction:column;gap:14px"><div class="empty">Henter priser …</div></main>
 
-  <div class="legend">
+  <div class="legend" id="priceLegend">
     <span><i style="background:var(--cheap)"></i>Billig</span>
     <span><i style="background:var(--mid)"></i>Middel</span>
     <span><i style="background:var(--dear)"></i>Dyr</span>
@@ -614,13 +650,167 @@ footer a { color: inherit; }
         ${histProg ? `Henter priser: ${histProg.done} af ${histProg.n} måneder …` : useLoading ? "Opdaterer …" : `Hentet kl. ${pad(new Date(use.fetched).getHours())}:${pad(new Date(use.fetched).getMinutes())}`} · <button class="linkbtn" type="button" id="useRefresh">Opdater</button> · <button class="linkbtn" type="button" id="tokForget">Fjern token</button></div>`;
   }
 
+  // ---------- live (Shelly) ----------
+  // Live-tal hentes direkte fra Shellys sky. Analysen laves på hjemmeserveren og ligger krypteret på grenen stroem-data;
+  // kun Shelly-nøglen, som er gemt på denne enhed, kan låse den op.
+  const SHELLY = "https://shelly-324-eu.shelly.cloud/device/all_status";
+  const ANALYSE = "https://raw.githubusercontent.com/omnitjm/strompris/stroem-data/jm.txt";
+  let shKey = store.get("shKey") || "";
+  let sh = null, shErr = "", shBusy = false;      // seneste live-tal
+  let an = null, anErr = "", anTried = 0;         // seneste analyse
+  const openFund = new Set();
+  let showOk = false;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const dk = (v, d = 0) => v.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const hm = ts => { const d = new Date(ts * 1000); return `${pad(d.getHours())}.${pad(d.getMinutes())}`; };
+  const PH = ["L1", "L2", "L3"];
+
+  async function fetchLive() {
+    if (!shKey || shBusy) return;
+    shBusy = true;
+    try {
+      const res = await fetch(SHELLY, { method: "POST", body: new URLSearchParams({ auth_key: shKey }) });
+      const j = await res.json().catch(() => null);
+      if (res.status === 401 || res.status === 403 || (j && !j.isok)) throw new Error("key");
+      if (!j) throw new Error("net");
+      const now = { t: Date.now() };
+      for (const d of Object.values(j.data.devices_status || {})) {
+        if (d["em:0"]) now.em = d["em:0"], now.on = d.cloud?.connected !== false;
+        if (d["em1:0"]) now.car = d["em1:0"].act_power, now.heat = d["em1:1"]?.act_power;
+        if (d["pm1:0"]) now.mini = d["pm1:0"].apower;
+      }
+      if (!now.em) throw new Error("none");
+      sh = now; shErr = "";
+    } catch (e) {
+      shErr = e.message === "key" ? "Shelly afviste nøglen. Hent den igen i Shelly-appen under Brugerindstillinger, og indsæt den på ny."
+        : e.message === "none" ? "Måleren i tavlen svarer ikke. Tjek strøm og wifi." : "Kunne ikke hente live-tal fra Shelly. Prøver igen om lidt.";
+    } finally { shBusy = false; }
+    if (tab === "live") { if ($("liveNow")) $("liveNow").innerHTML = liveNow(); else render(); }
+  }
+
+  async function fetchAnalysis(force) {
+    if (!shKey || (!force && Date.now() - anTried < 5 * 60e3)) return;
+    anTried = Date.now();
+    try {
+      const res = await fetch(ANALYSE, { cache: "no-cache" });
+      if (!res.ok) throw new Error("net");
+      const raw = Uint8Array.from(atob((await res.text()).trim()), c => c.charCodeAt(0)), enc = new TextEncoder();
+      const base = await crypto.subtle.importKey("raw", enc.encode(shKey), "HKDF", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("min-stroem"), info: enc.encode("analyse-v1") },
+        base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      an = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12))));
+      anErr = "";
+    } catch (e) {
+      anErr = e.message === "net" || e instanceof TypeError ? "Kunne ikke hente analysen. Prøv igen om lidt." : "Analysen kunne ikke låses op med din nøgle.";
+    }
+    if (tab === "live") render();
+  }
+  const loadLive = force => { fetchLive(); fetchAnalysis(force); };
+
+  function liveNow() {
+    const err = shErr ? `<div class="note" style="padding:0 0 8px;color:#ff6961">${shErr}</div>` : "";
+    if (!sh) return err || '<div class="empty">Henter live-tal …</div>';
+    const w = ["a", "b", "c"].map(p => sh.em[p + "_act_power"]), tot = sh.em.total_act_power;
+    const p = data?.prices.find(p => p.t <= Date.now() && Date.now() < p.t + p.res * 60e3), pr = p ? priceOf(p) : null;
+    const max = Math.max(...w, sh.car || 0, sh.heat || 0, 1000);
+    const row = (n, cls, v, sub) => `<div class="ph"><span class="n"><i class="${cls}"></i>${n}</span><div><div class="bar"><div class="${cls}" style="width:${Math.max(0, v) / max * 100}%"></div></div><small>${sub}</small></div><span class="w">${dk(v)} W</span></div>`;
+    const part = (n, v, sub) => v == null ? "" : row(n, "px", Math.abs(v) < 10 ? 0 : v, sub);
+    return err + `<div class="big"><b>${dk(tot)} W</b><span>${pr == null ? "lige nu" : `<em>${kr(tot / 1000 * pr)} kr</em> i timen ved ${kr(pr)} kr/kWh`}</span></div>`
+      + PH.map((n, i) => { const f = "abc"[i]; return row(n, "p" + (i + 1), w[i], `${dk(sh.em[f + "_voltage"])} V · ${dk(sh.em[f + "_current"], 1)} A`); }).join("")
+      + part("Elbil", sh.car, "måles på L1") + part("Elvarme", sh.heat, "øverste gruppe, L1")
+      + (sh.mini > 2 ? row("Mini", "px", sh.mini, "lille måler") : "");
+  }
+
+  const MARK = { roed: "!", gul: "!", info: "i", groen: "✓" };
+  function fundRow(f) {
+    const open = openFund.has(f.titel);
+    return `<button type="button" class="f" data-fund="${esc(f.titel)}" aria-expanded="${open}"><span class="h"><i class="s-${f.niveau}" aria-label="${{ roed: "alvorligt", gul: "se på det", info: "oplysning", groen: "i orden" }[f.niveau]}">${MARK[f.niveau]}</i><span>${esc(f.titel)}</span><span class="chev">▶</span></span>${open ? `<span class="p">${esc(f.tekst)}</span>` : ""}</button>`;
+  }
+
+  // stablede flader, 10-minutters snit
+  function curve(k) {
+    const n = k.l[0].length, W = 340, H = 150, tot = i => k.l[0][i] == null ? null : k.l[0][i] + k.l[1][i] + k.l[2][i];
+    const top = Math.max(1000, ...Array.from({ length: n }, (_, i) => tot(i) || 0)), step = top > 8000 ? 4000 : top > 4000 ? 2000 : 1000;
+    const max = Math.ceil(top / step) * step, x = i => i / n * W, y = v => H - v / max * H;
+    let s = "";
+    for (let v = step; v <= max; v += step) s += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgb(255 255 255 / .1)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    ["#3987e5", "#d95926", "#199e70"].forEach((c, f) => {
+      let d = "";
+      for (let i = 0; i < n; i++) {
+        if (tot(i) == null) continue;
+        let a = 0; for (let g = 0; g < f; g++) a += Math.max(0, k.l[g][i]);
+        const b = a + Math.max(0, k.l[f][i]);
+        d += `M${x(i)} ${y(a)}H${x(i + 1)}V${y(b)}H${x(i)}Z`;
+      }
+      s += `<path d="${d}" fill="${c}" shape-rendering="crispEdges"/>`;
+    });
+    const marks = [0, 36, 72, 108].map(i => `<span>${hm(k.t0 + i * k.trin)}</span>`).join("");
+    return `<div class="key">${PH.map((n, i) => `<span><i class="p${i + 1}"></i>${n}</span>`).join("")}<span style="margin-left:auto">top ${dk(max / 1000)} kW</span></div>
+      <div class="curve" id="curve"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Effekt pr. fase de seneste 24 timer">${s}</svg><div class="cross" hidden></div><div class="x">${marks}<span>nu</span></div></div>
+      <div class="read" id="curveRead">Træk hen over kurven for at se tallene.</div>`;
+  }
+  function readCurve(e) {
+    const c = $("curve"); if (!c || !an) return;
+    const b = c.getBoundingClientRect(), k = an.kurve, n = k.l[0].length;
+    const i = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * n)));
+    const v = k.l.map(l => l[i]), cr = c.querySelector(".cross");
+    cr.hidden = false; cr.style.left = (i + .5) / n * 100 + "%";
+    $("curveRead").innerHTML = `Kl. ${hm(k.t0 + i * k.trin)}: ` + (v[0] == null ? "ingen måling" : `<b>${dk(v[0] + v[1] + v[2])} W</b> · ` + PH.map((n, f) => `${n} ${dk(v[f])}`).join(" · "));
+  }
+
+  function liveSetup() {
+    return `<form class="card setup" id="shForm">
+      <b style="font:700 17px/1.2 var(--display)">Forbind til Shelly</b>
+      <div>Indsæt din nøgle fra Shelly-appen (Brugerindstillinger → Autorisationsnøgle til cloud).</div>
+      <input id="shIn" type="password" placeholder="Shelly-nøgle" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" type="submit">Gem og vis live</button>
+      <div class="note" style="padding:0">Nøglen gemmes kun på denne enhed og sendes kun til Shelly. Den låser også analysen op.</div>
+    </form>`;
+  }
+
+  function liveView() {
+    if (!shKey) return liveSetup();
+    let h = `<div class="dayhead"><h2>Lige nu</h2></div><div class="card" id="liveNow">${liveNow()}</div>`;
+    if (anErr) h += `<div class="err">${anErr}</div>`;
+    if (!an) return h + (anErr ? "" : '<div class="card"><div class="empty">Henter analysen …</div></div>') + liveFoot();
+    const old = Date.now() / 1000 - an.tid;
+    if (old > 3600) h += `<div class="err">Analysen er ikke opdateret siden kl. ${hm(an.tid)}${old > 86400 ? " " + shortDate(keyOf(new Date(an.tid * 1000))) : ""}. Hjemmeserveren er måske slukket.</div>`;
+    const bad = an.fund.filter(f => f.niveau !== "groen"), ok = an.fund.filter(f => f.niveau === "groen");
+    h += `<div class="dayhead"><h2>Fejl og ting at se på</h2></div><div class="days">${bad.map(fundRow).join("") || '<div class="empty">Ingen fejl fundet.</div>'}
+      ${ok.length ? `<button type="button" class="f" id="okToggle" aria-expanded="${showOk}"><span class="h"><i class="s-groen">✓</i><span>${ok.length} ting i orden</span><span class="chev">▶</span></span></button>` + (showOk ? ok.map(fundRow).join("") : "") : ""}</div>`;
+    const g = an.grund;
+    if (g) h += `<div class="sum"><div><span>Kører hele tiden</span><b>${dk(g.w)} W</b><small>ca. ${dk(g.kr_doegn)} kr i døgnet${g.timer < 20 ? `<br>foreløbigt, kun ${dk(g.timer)} timer` : ""}</small></div>
+      <div><span>I dag</span><b>${an.dage[0] ? dk(an.dage[0].kr) : "–"} kr</b><small>${an.dage[0] ? kwh(an.dage[0].kwh) + " kWh målt" : ""}</small></div></div>`;
+    h += `<div class="dayhead"><h2>Seneste 24 timer</h2></div><div class="card">${curve(an.kurve)}</div>`;
+    if (an.forbrugere.length) h += `<div class="dayhead"><h2>Hvad har været tændt</h2></div>
+      <div class="card"><table class="tbl"><thead><tr><th>Styrke</th><th>Tid</th><th>kWh</th><th>kr</th></tr></thead><tbody>${an.forbrugere.map(f =>
+        `<tr><td>${dk(f.w)} W på ${f.fase}<small>${f.taendt ? "tændt nu, " : ""}${f.gange > 1 ? f.gange + " gange, " : ""}sidst kl. ${hm(f.sidst)}</small></td><td>${f.min >= 60 ? dk(f.min / 60, 1) + " t" : f.min + " min"}</td><td>${kwh(f.kwh)}</td><td>${kr(f.kr)}</td></tr>`).join("")}</tbody></table>
+      <div class="note" style="padding:8px 0 4px">Ting fra 400 W, fundet ud fra spring i forbruget. Tallene er omtrentlige.</div></div>`;
+    if (an.spaending.length) h += `<div class="dayhead"><h2>Spænding og net, 24 timer</h2></div>
+      <div class="card"><table class="tbl"><thead><tr><th>Fase</th><th>Lavest</th><th>Snit</th><th>Højest</th><th>Mest</th><th>Fald pr. A</th></tr></thead><tbody>${an.spaending.map((s, i) =>
+        `<tr><td>${PH[i]}</td><td>${dk(s.min)} V</td><td>${dk(s.snit)} V</td><td>${dk(s.maks)} V</td><td>${dk(an.imax[i], 1)} A</td><td>${an.net ? kr(an.net.l[i]) + " V" : "–"}</td></tr>`).join("")}</tbody></table>
+      <div class="note" style="padding:8px 0 4px">Tilladt: 207-253 V.${an.net ? ` Beregnet modstand i nullen: ${kr(an.net.nul)} ohm${an.net_foreloebig ? " (foreløbigt)" : ""}.` : ""}</div></div>`;
+    const maxD = Math.max(...an.dage.map(d => d.kwh), 0.01);
+    h += `<div class="dayhead"><h2>Dag for dag</h2></div><div class="days">${an.dage.map(d => `<div class="drow use" style="cursor:default">
+      <div class="dname">${relDay(d.d)}<small>${shortDate(d.d)}${d.hel ? "" : " · ikke hel"}</small></div>
+      <div><div class="ubar"><div style="width:${d.kwh / maxD * 100}%"></div></div><div class="range-l"><span>${kwh(d.kwh)} kWh</span></div></div>
+      <div class="davg">${dk(d.kr)}<small>kr</small></div></div>`).join("")}</div>`;
+    return h + liveFoot();
+  }
+  const liveFoot = () => `<div class="note">${an ? `Analyseret kl. ${hm(an.tid)}, opdateres hvert kvarter. Målt siden ${shortDate(keyOf(new Date(an.fra * 1000)))}. Kr er inkl. nettarif, afgifter og moms.<br>` : ""}<button class="linkbtn" type="button" id="shRefresh">Opdater</button> · <button class="linkbtn" type="button" id="shForget">Fjern nøgle</button></div>`;
+
   function render() {
+    for (const el of [$("priceLegend"), document.querySelector(".check")]) el.style.display = tab === "live" ? "none" : "";
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
     document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.area === area));
     $("heatChk").checked = heat;
     if (tab === "usage") {
       if (!eloToken && $("tokIn")) return;   // tegn ikke formularen om, mens der indsættes en token
       $("panel").innerHTML = usageView(); return;
+    }
+    if (tab === "live") {
+      if (!shKey && $("shIn")) return;      // tegn ikke formularen om, mens nøglen indsættes
+      $("panel").innerHTML = liveView(); return;
     }
     if (!data) { $("panel").innerHTML = '<div class="empty">Henter priser …</div>'; return; }
     aggregate(); computeLevels();
@@ -661,9 +851,25 @@ footer a { color: inherit; }
     const b = e.target.closest("button[data-tab]"); if (!b) return;
     tab = b.dataset.tab; render();
     if (tab === "usage") loadUsage(false);
+    if (tab === "live") loadLive(false);
   });
+  $("panel").addEventListener("submit", e => {
+    e.preventDefault();
+    const v = $("shIn")?.value.replace(/\s+/g, ""); if (!v) return;
+    shKey = v; store.set("shKey", v); $("shIn").blur(); $("panel").innerHTML = ""; render(); loadLive(true);
+  });
+  $("panel").addEventListener("pointermove", e => { if (e.target.closest("#curve")) readCurve(e); });
+  $("panel").addEventListener("pointerdown", e => { if (e.target.closest("#curve")) readCurve(e); });
   $("panel").addEventListener("click", e => {
     const id = e.target.id;
+    if (id === "shRefresh") { loadLive(true); return; }
+    if (id === "shForget") { shKey = ""; sh = an = null; shErr = anErr = ""; localStorage.removeItem("shKey"); render(); return; }
+    const fu = e.target.closest(".f");
+    if (fu) {
+      if (fu.id === "okToggle") showOk = !showOk;
+      else if (openFund.has(fu.dataset.fund)) openFund.delete(fu.dataset.fund); else openFund.add(fu.dataset.fund);
+      render(); return;
+    }
     if (id === "tokSave") {
       const v = $("tokIn").value.replace(/\s+/g, "").replace(/^Bearer/i, "");
       if (!v) return;
@@ -676,13 +882,13 @@ footer a { color: inherit; }
       render(); return;
     }
     if (id === "useRefresh" || id === "useRetry") { loadUsage(true); return; }
-    const u = e.target.closest(".drow.use");
+    const u = e.target.closest("button.drow.use");
     if (u) {
       const [set, k] = u.dataset.umonth ? [openUseMonths, u.dataset.umonth] : [openUseDays, u.dataset.uday];
       if (set.has(k)) set.delete(k); else set.add(k);
       render(); return;
     }
-    const r = e.target.closest(".drow"); if (!r) return;
+    const r = e.target.closest(".drow[data-day]"); if (!r) return;
     const day = r.dataset.day;
     if (openDays.has(day)) openDays.delete(day); else openDays.add(day);
     render();
@@ -700,8 +906,9 @@ footer a { color: inherit; }
   });
   $("heatChk").addEventListener("change", () => { heat = $("heatChk").checked; store.set("heat", heat); render(); });
 
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(false); render(); if (tab === "usage") loadUsage(false); } });
-  setInterval(() => { if (!document.hidden) render(); }, 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(false); render(); if (tab === "usage") loadUsage(false); if (tab === "live") loadLive(false); } });
+  setInterval(() => { if (!document.hidden && tab !== "live") render(); }, 60e3);
+  setInterval(() => { if (!document.hidden && tab === "live") loadLive(false); }, 10e3);
 
   render();
   load(false);
