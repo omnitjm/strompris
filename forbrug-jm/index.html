@@ -193,6 +193,7 @@ footer a { color: inherit; }
 .tbl td { text-align: right; padding: 7px 0 7px 8px; border-top: 1px solid var(--line); }
 .tbl th:first-child, .tbl td:first-child { text-align: left; padding-left: 0; font-weight: 600; }
 .tbl small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.ting { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .setup input { width: 100%; font: 16px/1.3 ui-monospace, monospace; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: #34c759; flex: none; }
 .check small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 3px; }
@@ -659,6 +660,8 @@ footer a { color: inherit; }
   let sh = null, shErr = "", shBusy = false;      // seneste live-tal
   let an = null, anErr = "", anTried = 0;         // seneste analyse
   const openFund = new Set();
+  let names = store.get("shNames") || [];         // egne navne på fundne ting: [{ fase, w, navn }], kun på denne enhed
+  const nameOf = f => names.filter(n => n.fase === f.fase && Math.abs(n.w - f.w) <= 0.15 * n.w).sort((a, b) => Math.abs(a.w - f.w) - Math.abs(b.w - f.w))[0];
   let showOk = false;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const dk = (v, d = 0) => v.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -783,9 +786,9 @@ footer a { color: inherit; }
       <div><span>I dag</span><b>${an.dage[0] ? dk(an.dage[0].kr) : "–"} kr</b><small>${an.dage[0] ? kwh(an.dage[0].kwh) + " kWh målt" : ""}</small></div></div>`;
     h += `<div class="dayhead"><h2>Seneste 24 timer</h2></div><div class="card">${curve(an.kurve)}</div>`;
     if (an.forbrugere.length) h += `<div class="dayhead"><h2>Hvad har været tændt</h2></div>
-      <div class="card"><table class="tbl"><thead><tr><th>Styrke</th><th>Tid</th><th>kWh</th><th>kr</th></tr></thead><tbody>${an.forbrugere.map(f =>
-        `<tr><td>${f.navn ? esc(f.navn) : `${dk(f.w)} W på ${f.fase}`}<small>${f.navn ? `${dk(f.w)} W på ${f.fase}, ` : ""}${f.taendt ? "tændt nu, " : ""}${f.gange > 1 ? f.gange + " gange, " : ""}sidst kl. ${hm(f.sidst)}</small></td><td>${f.min >= 60 ? dk(f.min / 60, 1) + " t" : f.min + " min"}</td><td>${kwh(f.kwh)}</td><td>${kr(f.kr)}</td></tr>`).join("")}</tbody></table>
-      <div class="note" style="padding:8px 0 4px">Ting fra 400 W, fundet ud fra spring i forbruget. Tallene er omtrentlige.</div></div>`;
+      <div class="card"><table class="tbl"><thead><tr><th>Styrke</th><th>Tid</th><th>kWh</th><th>kr</th></tr></thead><tbody>${an.forbrugere.map((f, i) => ({ f, i, navn: nameOf(f)?.navn || f.navn })).map(({ f, i, navn }) =>
+        `<tr><td><button type="button" class="ting" data-ting="${i}">${navn ? esc(navn) : `${dk(f.w)} W på ${f.fase}`}</button><small>${navn ? `${dk(f.w)} W på ${f.fase}, ` : ""}${f.taendt ? "tændt nu, " : ""}${f.gange > 1 ? f.gange + " gange, " : ""}sidst kl. ${hm(f.sidst)}</small></td><td>${f.min >= 60 ? dk(f.min / 60, 1) + " t" : f.min + " min"}</td><td>${kwh(f.kwh)}</td><td>${kr(f.kr)}</td></tr>`).join("")}</tbody></table>
+      <div class="note" style="padding:8px 0 4px">Tryk på en ting for at give den et navn. Fundet ud fra spring i forbruget fra 400 W, så tallene er omtrentlige.</div></div>`;
     if (an.spaending.length) h += `<div class="dayhead"><h2>Spænding og net, 24 timer</h2></div>
       <div class="card"><table class="tbl"><thead><tr><th>Fase</th><th>Lavest</th><th>Snit</th><th>Højest</th><th>Mest</th><th>Fald pr. A</th></tr></thead><tbody>${an.spaending.map((s, i) =>
         `<tr><td>${PH[i]}</td><td>${dk(s.min)} V</td><td>${dk(s.snit)} V</td><td>${dk(s.maks)} V</td><td>${dk(an.imax[i], 1)} A</td><td>${an.net ? kr(an.net.l[i]) + " V" : "–"}</td></tr>`).join("")}</tbody></table>
@@ -864,6 +867,15 @@ footer a { color: inherit; }
     const id = e.target.id;
     if (id === "shRefresh") { loadLive(true); return; }
     if (id === "shForget") { shKey = ""; sh = an = null; shErr = anErr = ""; localStorage.removeItem("shKey"); render(); return; }
+    const ti = e.target.closest("[data-ting]");
+    if (ti) {
+      const f = an.forbrugere[ti.dataset.ting], old = nameOf(f);
+      const v = prompt(`Hvad er det, der bruger ${dk(f.w)} W på ${f.fase}? Lad feltet stå tomt for at fjerne navnet.`, old?.navn || f.navn || "");
+      if (v == null) return;
+      names = names.filter(n => n !== old);
+      if (v.trim()) names.push({ fase: f.fase, w: f.w, navn: v.trim().slice(0, 40) });
+      store.set("shNames", names); render(); return;
+    }
     const fu = e.target.closest(".f");
     if (fu) {
       if (fu.id === "okToggle") showOk = !showOk;
