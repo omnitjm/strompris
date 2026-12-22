@@ -784,7 +784,7 @@ footer a { color: inherit; }
     h += `<div class="dayhead"><h2>Seneste 24 timer</h2></div><div class="card">${curve(an.kurve)}</div>`;
     if (an.forbrugere.length) h += `<div class="dayhead"><h2>Hvad har været tændt</h2></div>
       <div class="card"><table class="tbl"><thead><tr><th>Styrke</th><th>Tid</th><th>kWh</th><th>kr</th></tr></thead><tbody>${an.forbrugere.map(f =>
-        `<tr><td>${dk(f.w)} W på ${f.fase}<small>${f.taendt ? "tændt nu, " : ""}${f.gange > 1 ? f.gange + " gange, " : ""}sidst kl. ${hm(f.sidst)}</small></td><td>${f.min >= 60 ? dk(f.min / 60, 1) + " t" : f.min + " min"}</td><td>${kwh(f.kwh)}</td><td>${kr(f.kr)}</td></tr>`).join("")}</tbody></table>
+        `<tr><td>${f.navn ? esc(f.navn) : `${dk(f.w)} W på ${f.fase}`}<small>${f.navn ? `${dk(f.w)} W på ${f.fase}, ` : ""}${f.taendt ? "tændt nu, " : ""}${f.gange > 1 ? f.gange + " gange, " : ""}sidst kl. ${hm(f.sidst)}</small></td><td>${f.min >= 60 ? dk(f.min / 60, 1) + " t" : f.min + " min"}</td><td>${kwh(f.kwh)}</td><td>${kr(f.kr)}</td></tr>`).join("")}</tbody></table>
       <div class="note" style="padding:8px 0 4px">Ting fra 400 W, fundet ud fra spring i forbruget. Tallene er omtrentlige.</div></div>`;
     if (an.spaending.length) h += `<div class="dayhead"><h2>Spænding og net, 24 timer</h2></div>
       <div class="card"><table class="tbl"><thead><tr><th>Fase</th><th>Lavest</th><th>Snit</th><th>Højest</th><th>Mest</th><th>Fald pr. A</th></tr></thead><tbody>${an.spaending.map((s, i) =>
