@@ -1172,5 +1172,14 @@
   "k4_tilbud": 95.12,
   "k4_aktuel": 95.5,
   "k4_aaben": true
+ },
+ {
+  "date": "2026-12-29",
+  "k5_tilbud": 101.15,
+  "k5_aktuel": 101.08,
+  "k5_aaben": false,
+  "k4_tilbud": 95.12,
+  "k4_aktuel": 95.5,
+  "k4_aaben": true
  }
 ]
